@@ -145,7 +145,7 @@
   - **v1.0** — *[to be added when the code is finished: core features working in the emulator]*
 
 ### VIII. How to Run the App
-1. Clone this repository: `git clone [repository URL]`
+1. Clone this repository: 
 2. Open the project folder in Android Studio.
 3. Let Gradle sync finish.
 4. Select an emulator (for example, Pixel 7, API 34) or connect an Android phone.
