@@ -1,0 +1,7 @@
+Open app > manifests > AndroidManifest.xml.
+Paste these 3 lines inside <application> ... </application>,
+right below the closing </activity> tag of MainActivity:
+
+        <activity android:name=".AddShiftActivity" android:exported="false" />
+        <activity android:name=".HistoryActivity" android:exported="false" />
+        <activity android:name=".SummaryActivity" android:exported="false" />
