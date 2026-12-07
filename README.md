@@ -4,7 +4,7 @@
 **Developer:** Natasha Merangoli Pounds
 **Language / Platform:** Java · Android (Android Studio)
 **Repository:** https://github.com/NatKhaos/Tip.Tracker
-**Wiki:** 
+**Wiki:** https://github.com/NatKhaos/Tip.Tracker/wiki
 
 
 ---
