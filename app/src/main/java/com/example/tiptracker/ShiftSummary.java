@@ -1,5 +1,6 @@
 package com.example.tiptracker;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -13,7 +14,13 @@ public class ShiftSummary {
     public double totalHours;
     public double totalNetTips;
     public double totalEarnings;
+    public double totalGrossSales;
+    public double totalNetSales;
     public String bestDay = "—";
+
+    // used for average tip %: only shifts where sales were entered
+    private double salesForTipPercent;
+    private double tipsOnThoseSales;
 
     public double avgPerShift() {
         return shiftCount > 0 ? totalEarnings / shiftCount : 0;
@@ -21,6 +28,15 @@ public class ShiftSummary {
 
     public double avgPerHour() {
         return totalHours > 0 ? totalEarnings / totalHours : 0;
+    }
+
+    public boolean hasTipPercent() {
+        return salesForTipPercent > 0;
+    }
+
+    /** Average tip % across all shifts that had sales entered. */
+    public double avgTipPercent() {
+        return hasTipPercent() ? tipsOnThoseSales / salesForTipPercent * 100 : 0;
     }
 
     public static ShiftSummary from(List<Shift> shifts) {
@@ -32,6 +48,13 @@ public class ShiftSummary {
             sum.totalHours += s.hours;
             sum.totalNetTips += s.getNetTips();
             sum.totalEarnings += s.getTotalEarnings();
+            sum.totalGrossSales += s.grossSales;
+            sum.totalNetSales += s.netSales;
+
+            if (s.hasSales()) {
+                sum.salesForTipPercent += s.getSalesForTipPercent();
+                sum.tipsOnThoseSales += s.getTotalTips();
+            }
 
             String day = Utils.dayName(s.date);
             Double current = earningsByDay.get(day);
@@ -46,5 +69,19 @@ public class ShiftSummary {
             }
         }
         return sum;
+    }
+
+    /** Keeps only the shifts for one job. null or "" = all jobs. */
+    public static List<Shift> filterByJob(List<Shift> shifts, String job) {
+        if (job == null || job.isEmpty()) {
+            return shifts;
+        }
+        List<Shift> result = new ArrayList<>();
+        for (Shift s : shifts) {
+            if (job.equalsIgnoreCase(s.job == null ? "" : s.job.trim())) {
+                result.add(s);
+            }
+        }
+        return result;
     }
 }

@@ -48,9 +48,25 @@ public class ShiftAdapter extends RecyclerView.Adapter<ShiftAdapter.ShiftViewHol
     public void onBindViewHolder(@NonNull ShiftViewHolder holder, int position) {
         Shift s = shifts.get(position);
         holder.tvDate.setText(Utils.displayDate(s.date) + " · " + s.shiftType);
-        holder.tvDetails.setText(Utils.hours(s.hours) + " hrs · Tips "
-                + Utils.money(s.getNetTips()) + " · " + Utils.money(s.getHourlyRate()) + "/hr");
+
+        if (s.job == null || s.job.isEmpty()) {
+            holder.tvJob.setVisibility(View.GONE);
+        } else {
+            holder.tvJob.setVisibility(View.VISIBLE);
+            holder.tvJob.setText(s.job);
+        }
+
+        holder.tvDetails.setText(Utils.hours(s.hours) + " hrs · Tips " + Utils.money(s.getNetTips())
+                + " · " + Utils.money(s.getHourlyRate()) + "/hr");
         holder.tvTotal.setText(Utils.money(s.getTotalEarnings()));
+
+        if (s.hasSales()) {
+            holder.tvTipPct.setVisibility(View.VISIBLE);
+            holder.tvTipPct.setText(Utils.percent(s.getTipPercent()));
+        } else {
+            holder.tvTipPct.setVisibility(View.GONE);
+        }
+
         holder.itemView.setOnClickListener(v -> listener.onShiftClick(s));
     }
 
@@ -60,13 +76,15 @@ public class ShiftAdapter extends RecyclerView.Adapter<ShiftAdapter.ShiftViewHol
     }
 
     static class ShiftViewHolder extends RecyclerView.ViewHolder {
-        final TextView tvDate, tvDetails, tvTotal;
+        final TextView tvDate, tvJob, tvDetails, tvTotal, tvTipPct;
 
         ShiftViewHolder(@NonNull View itemView) {
             super(itemView);
             tvDate = itemView.findViewById(R.id.tvItemDate);
+            tvJob = itemView.findViewById(R.id.tvItemJob);
             tvDetails = itemView.findViewById(R.id.tvItemDetails);
             tvTotal = itemView.findViewById(R.id.tvItemTotal);
+            tvTipPct = itemView.findViewById(R.id.tvItemTipPct);
         }
     }
 }

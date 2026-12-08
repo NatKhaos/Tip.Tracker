@@ -3,21 +3,21 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/main"
     android:layout_width="match_parent"
-    android:layout_height="match_parent">
+    android:layout_height="match_parent"
+    android:background="@color/screen_bg">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:padding="24dp">
+        android:padding="20dp">
 
         <TextView
+            style="@style/TipScreenTitle"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginBottom="16dp"
-            android:text="Summary"
-            android:textSize="26sp"
-            android:textStyle="bold" />
+            android:text="Summary" />
 
         <com.google.android.material.button.MaterialButtonToggleGroup
             android:id="@+id/toggleRange"
@@ -53,62 +53,121 @@
                 android:text="All" />
         </com.google.android.material.button.MaterialButtonToggleGroup>
 
-        <TextView
-            android:id="@+id/tvRange"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginBottom="12dp"
-            android:text="This week" />
-
-        <com.google.android.material.card.MaterialCardView
+        <!-- Job filter -->
+        <com.google.android.material.textfield.TextInputLayout
+            style="@style/TipDropdown"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            app:cardCornerRadius="16dp">
+            android:hint="Job"
+            app:startIconDrawable="@drawable/ic_work">
+
+            <com.google.android.material.textfield.MaterialAutoCompleteTextView
+                android:id="@+id/dropJob"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:inputType="none" />
+        </com.google.android.material.textfield.TextInputLayout>
+
+        <!-- Big total -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:background="@drawable/bg_header"
+            android:elevation="4dp"
+            android:orientation="vertical"
+            android:padding="22dp">
+
+            <TextView
+                android:id="@+id/tvRange"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:alpha="0.85"
+                android:text="This week"
+                android:textColor="@android:color/white"
+                android:textSize="14sp" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:alpha="0.85"
+                android:letterSpacing="0.08"
+                android:text="TOTAL EARNED"
+                android:textColor="@android:color/white"
+                android:textSize="12sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/tvTotal"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="$0.00"
+                android:textColor="@android:color/white"
+                android:textSize="40sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <!-- Details -->
+        <com.google.android.material.card.MaterialCardView
+            style="@style/TipCard"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="14dp">
 
             <TableLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:padding="20dp"
+                android:padding="18dp"
                 android:stretchColumns="1">
 
-                <TableRow android:layout_marginBottom="12dp">
-                    <TextView android:text="Total earned" android:textSize="18sp" />
-                    <TextView
-                        android:id="@+id/tvTotal"
-                        android:gravity="end"
-                        android:text="$0.00"
-                        android:textSize="22sp"
-                        android:textStyle="bold" />
-                </TableRow>
-
-                <TableRow android:layout_marginBottom="8dp">
-                    <TextView android:text="Shifts" android:textSize="16sp" />
-                    <TextView android:id="@+id/tvShifts" android:gravity="end" android:text="0" android:textSize="16sp" />
-                </TableRow>
-
-                <TableRow android:layout_marginBottom="8dp">
-                    <TextView android:text="Hours" android:textSize="16sp" />
-                    <TextView android:id="@+id/tvHours" android:gravity="end" android:text="0" android:textSize="16sp" />
-                </TableRow>
-
-                <TableRow android:layout_marginBottom="8dp">
-                    <TextView android:text="Net tips" android:textSize="16sp" />
-                    <TextView android:id="@+id/tvTips" android:gravity="end" android:text="$0.00" android:textSize="16sp" />
-                </TableRow>
-
-                <TableRow android:layout_marginBottom="8dp">
-                    <TextView android:text="Avg per shift" android:textSize="16sp" />
-                    <TextView android:id="@+id/tvAvgShift" android:gravity="end" android:text="$0.00" android:textSize="16sp" />
-                </TableRow>
-
-                <TableRow android:layout_marginBottom="8dp">
-                    <TextView android:text="Avg per hour" android:textSize="16sp" />
-                    <TextView android:id="@+id/tvAvgHour" android:gravity="end" android:text="$0.00" android:textSize="16sp" />
+                <TableRow>
+                    <TextView style="@style/TipRowLabel" android:text="Shifts" />
+                    <TextView android:id="@+id/tvShifts" style="@style/TipRowValue" android:text="0" />
                 </TableRow>
 
                 <TableRow>
-                    <TextView android:text="Best day" android:textSize="16sp" />
-                    <TextView android:id="@+id/tvBestDay" android:gravity="end" android:text="—" android:textSize="16sp" />
+                    <TextView style="@style/TipRowLabel" android:text="Hours" />
+                    <TextView android:id="@+id/tvHours" style="@style/TipRowValue" android:text="0" />
+                </TableRow>
+
+                <TableRow>
+                    <TextView style="@style/TipRowLabel" android:text="Gross sales" />
+                    <TextView android:id="@+id/tvGross" style="@style/TipRowValue" android:text="$0.00" />
+                </TableRow>
+
+                <TableRow>
+                    <TextView style="@style/TipRowLabel" android:text="Net sales" />
+                    <TextView android:id="@+id/tvNet" style="@style/TipRowValue" android:text="$0.00" />
+                </TableRow>
+
+                <TableRow>
+                    <TextView style="@style/TipRowLabel" android:text="Avg tip %" />
+                    <TextView
+                        android:id="@+id/tvTipPct"
+                        style="@style/TipRowValue"
+                        android:text="—"
+                        android:textColor="@color/brand_gold" />
+                </TableRow>
+
+                <TableRow>
+                    <TextView style="@style/TipRowLabel" android:text="Net tips" />
+                    <TextView android:id="@+id/tvTips" style="@style/TipRowValue" android:text="$0.00" />
+                </TableRow>
+
+                <TableRow>
+                    <TextView style="@style/TipRowLabel" android:text="Avg per shift" />
+                    <TextView android:id="@+id/tvAvgShift" style="@style/TipRowValue" android:text="$0.00" />
+                </TableRow>
+
+                <TableRow>
+                    <TextView style="@style/TipRowLabel" android:text="Avg per hour" />
+                    <TextView android:id="@+id/tvAvgHour" style="@style/TipRowValue" android:text="$0.00" />
+                </TableRow>
+
+                <TableRow>
+                    <TextView style="@style/TipRowLabel" android:text="Best day" />
+                    <TextView android:id="@+id/tvBestDay" style="@style/TipRowValue" android:text="—" />
                 </TableRow>
             </TableLayout>
         </com.google.android.material.card.MaterialCardView>

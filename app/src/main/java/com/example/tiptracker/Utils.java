@@ -1,5 +1,6 @@
 package com.example.tiptracker;
 
+import android.content.Context;
 import android.view.View;
 
 import androidx.core.graphics.Insets;
@@ -15,9 +16,12 @@ import java.util.Locale;
 
 /**
  * Helper methods used by several screens: money formatting,
- * date ranges (this week / this month) and screen padding.
+ * date ranges, saved settings and screen padding.
  */
 public class Utils {
+
+    public static final String PREFS = "tiptracker_prefs";
+    private static final String PREF_WEEKLY_GOAL = "weekly_goal";
 
     private static final SimpleDateFormat DB_FORMAT =
             new SimpleDateFormat("yyyy-MM-dd", Locale.US);
@@ -27,6 +31,11 @@ public class Utils {
         return NumberFormat.getCurrencyInstance(Locale.US).format(amount);
     }
 
+    /** 21.456 -> "21.5%" */
+    public static String percent(double value) {
+        return String.format(Locale.US, "%.1f%%", value);
+    }
+
     /** 6.5 -> "6.5", 6.0 -> "6" */
     public static String hours(double h) {
         if (h == Math.floor(h)) {
@@ -34,6 +43,16 @@ public class Utils {
         }
         return String.format(Locale.US, "%.2f", h).replaceAll("0+$", "");
     }
+
+    /** "Good morning" / "Good afternoon" / "Good evening" */
+    public static String greeting() {
+        int hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY);
+        if (hour < 12) return "Good morning";
+        if (hour < 17) return "Good afternoon";
+        return "Good evening";
+    }
+
+    // ---------- Dates ----------
 
     public static String toDbDate(Calendar c) {
         return DB_FORMAT.format(c.getTime());
@@ -68,6 +87,12 @@ public class Utils {
                 .format(parseDbDate(dbDate).getTime());
     }
 
+    /** "2026-11-28" -> "November 2026" */
+    public static String monthName(String dbDate) {
+        return new SimpleDateFormat("MMMM yyyy", Locale.US)
+                .format(parseDbDate(dbDate).getTime());
+    }
+
     /** Returns {start, end} of the current week, Monday to Sunday. */
     public static String[] thisWeek() {
         Calendar c = Calendar.getInstance();
@@ -89,6 +114,34 @@ public class Utils {
         String end = toDbDate(c);
         return new String[]{start, end};
     }
+
+    // ---------- Saved settings ----------
+
+    public static double getWeeklyGoal(Context context) {
+        return context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+                .getFloat(PREF_WEEKLY_GOAL, 0f);
+    }
+
+    public static void setWeeklyGoal(Context context, double goal) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+                .putFloat(PREF_WEEKLY_GOAL, (float) goal)
+                .apply();
+    }
+
+    // ---------- Search ----------
+
+    /** All the text a shift can be found by in the History search box. */
+    public static String searchableText(Shift s) {
+        return (displayDate(s.date) + " " + monthName(s.date) + " " + dayName(s.date) + " "
+                + s.date + " " + nz(s.job) + " " + nz(s.shiftType) + " " + nz(s.notes))
+                .toLowerCase(Locale.US);
+    }
+
+    private static String nz(String s) {
+        return s == null ? "" : s;
+    }
+
+    // ---------- Screen padding ----------
 
     /** Keeps screen content from going under the status bar / nav bar. */
     public static void applySystemBarPadding(View root) {

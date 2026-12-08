@@ -10,15 +10,19 @@ import android.view.View;
 import android.widget.ArrayAdapter;
 import android.widget.Button;
 import android.widget.EditText;
-import android.widget.Spinner;
 import android.widget.TextView;
 import android.widget.Toast;
 
-import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.view.WindowCompat;
 
+import com.google.android.material.chip.Chip;
+import com.google.android.material.chip.ChipGroup;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+import com.google.android.material.textfield.MaterialAutoCompleteTextView;
+
 import java.util.Calendar;
+import java.util.Locale;
 
 /**
  * Add / Edit Shift screen.
@@ -27,18 +31,18 @@ import java.util.Calendar;
 public class AddShiftActivity extends AppCompatActivity {
 
     public static final String EXTRA_SHIFT_ID = "shift_id";
-    private static final String[] SHIFT_TYPES = {"Lunch", "Dinner", "Double", "Brunch", "Other"};
-    private static final String PREFS = "tiptracker_prefs";
     private static final String PREF_LAST_WAGE = "last_wage";
+    private static final String PREF_LAST_JOB = "last_job";
 
     private ShiftDbHelper db;
     private Shift shift;              // the shift being added or edited
     private String selectedDate;      // yyyy-MM-dd
 
     private Button btnDate;
-    private Spinner spinnerType;
-    private EditText etHours, etWage, etCash, etCard, etTipOut, etNotes;
-    private TextView tvPreview;
+    private ChipGroup chipGroupType;
+    private MaterialAutoCompleteTextView etJob;
+    private EditText etHours, etWage, etGross, etNet, etCash, etCard, etTipOut, etNotes;
+    private TextView tvPreviewTotal, tvPreviewDetails;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -48,24 +52,29 @@ public class AddShiftActivity extends AppCompatActivity {
         Utils.applySystemBarPadding(findViewById(R.id.main));
 
         db = new ShiftDbHelper(this);
+        SharedPreferences prefs = getSharedPreferences(Utils.PREFS, MODE_PRIVATE);
 
         TextView tvTitle = findViewById(R.id.tvTitle);
         btnDate = findViewById(R.id.btnDate);
-        spinnerType = findViewById(R.id.spinnerType);
+        chipGroupType = findViewById(R.id.chipGroupType);
+        etJob = findViewById(R.id.etJob);
         etHours = findViewById(R.id.etHours);
         etWage = findViewById(R.id.etWage);
+        etGross = findViewById(R.id.etGross);
+        etNet = findViewById(R.id.etNet);
         etCash = findViewById(R.id.etCash);
         etCard = findViewById(R.id.etCard);
         etTipOut = findViewById(R.id.etTipOut);
         etNotes = findViewById(R.id.etNotes);
-        tvPreview = findViewById(R.id.tvPreview);
+        tvPreviewTotal = findViewById(R.id.tvPreviewTotal);
+        tvPreviewDetails = findViewById(R.id.tvPreviewDetails);
         Button btnSave = findViewById(R.id.btnSave);
         Button btnDelete = findViewById(R.id.btnDelete);
 
-        ArrayAdapter<String> adapter = new ArrayAdapter<>(this,
-                android.R.layout.simple_spinner_item, SHIFT_TYPES);
-        adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
-        spinnerType.setAdapter(adapter);
+        // Job suggestions from jobs used before
+        ArrayAdapter<String> jobAdapter = new ArrayAdapter<>(this,
+                android.R.layout.simple_dropdown_item_1line, db.getJobs());
+        etJob.setAdapter(jobAdapter);
 
         long shiftId = getIntent().getLongExtra(EXTRA_SHIFT_ID, -1);
         if (shiftId != -1) {
@@ -77,23 +86,25 @@ public class AddShiftActivity extends AppCompatActivity {
             tvTitle.setText("Edit Shift");
             btnDelete.setVisibility(View.VISIBLE);
             selectedDate = shift.date;
-            spinnerType.setSelection(indexOfType(shift.shiftType));
+            selectShiftType(shift.shiftType);
+            etJob.setText(shift.job, false);
             etHours.setText(Utils.hours(shift.hours));
             etWage.setText(plain(shift.wage));
+            etGross.setText(plain(shift.grossSales));
+            etNet.setText(plain(shift.netSales));
             etCash.setText(plain(shift.cashTips));
             etCard.setText(plain(shift.cardTips));
             etTipOut.setText(plain(shift.tipOut));
             etNotes.setText(shift.notes);
         } else {
-            // ADD mode: start with today's date and the last wage used
+            // ADD mode: today's date, last job and last wage used
             shift = new Shift();
             tvTitle.setText("Add Shift");
             btnDelete.setVisibility(View.GONE);
             selectedDate = Utils.today();
-            spinnerType.setSelection(1); // Dinner
-            String lastWage = getSharedPreferences(PREFS, MODE_PRIVATE)
-                    .getString(PREF_LAST_WAGE, "");
-            etWage.setText(lastWage);
+            selectShiftType("Dinner");
+            etJob.setText(prefs.getString(PREF_LAST_JOB, ""), false);
+            etWage.setText(prefs.getString(PREF_LAST_WAGE, ""));
         }
         btnDate.setText(Utils.displayDate(selectedDate));
 
@@ -107,11 +118,9 @@ public class AddShiftActivity extends AppCompatActivity {
             @Override public void onTextChanged(CharSequence s, int a, int b, int c) { }
             @Override public void afterTextChanged(Editable s) { updatePreview(); }
         };
-        etHours.addTextChangedListener(watcher);
-        etWage.addTextChangedListener(watcher);
-        etCash.addTextChangedListener(watcher);
-        etCard.addTextChangedListener(watcher);
-        etTipOut.addTextChangedListener(watcher);
+        for (EditText et : new EditText[]{etHours, etWage, etGross, etNet, etCash, etCard, etTipOut}) {
+            et.addTextChangedListener(watcher);
+        }
         updatePreview();
     }
 
@@ -125,12 +134,31 @@ public class AddShiftActivity extends AppCompatActivity {
         }, c.get(Calendar.YEAR), c.get(Calendar.MONTH), c.get(Calendar.DAY_OF_MONTH)).show();
     }
 
+    private void selectShiftType(String type) {
+        for (int i = 0; i < chipGroupType.getChildCount(); i++) {
+            View child = chipGroupType.getChildAt(i);
+            if (child instanceof Chip && ((Chip) child).getText().toString().equals(type)) {
+                chipGroupType.check(child.getId());
+                return;
+            }
+        }
+        chipGroupType.check(R.id.chipDinner);
+    }
+
+    private String selectedShiftType() {
+        Chip chip = findViewById(chipGroupType.getCheckedChipId());
+        return chip != null ? chip.getText().toString() : "Other";
+    }
+
     /** Copies what's on screen into a Shift object. */
     private void readForm(Shift s) {
         s.date = selectedDate;
-        s.shiftType = spinnerType.getSelectedItem().toString();
+        s.job = etJob.getText().toString().trim();
+        s.shiftType = selectedShiftType();
         s.hours = number(etHours);
         s.wage = number(etWage);
+        s.grossSales = number(etGross);
+        s.netSales = number(etNet);
         s.cashTips = number(etCash);
         s.cardTips = number(etCard);
         s.tipOut = number(etTipOut);
@@ -140,9 +168,10 @@ public class AddShiftActivity extends AppCompatActivity {
     private void updatePreview() {
         Shift temp = new Shift();
         readForm(temp);
-        tvPreview.setText("Net tips: " + Utils.money(temp.getNetTips())
-                + "\nTotal earned: " + Utils.money(temp.getTotalEarnings())
-                + "\nPer hour: " + Utils.money(temp.getHourlyRate()));
+        tvPreviewTotal.setText(Utils.money(temp.getTotalEarnings()));
+        tvPreviewDetails.setText("Net tips " + Utils.money(temp.getNetTips())
+                + "  ·  " + Utils.money(temp.getHourlyRate()) + "/hr"
+                + "  ·  Tip % " + (temp.hasSales() ? Utils.percent(temp.getTipPercent()) : "—"));
     }
 
     private void saveShift() {
@@ -161,16 +190,17 @@ public class AddShiftActivity extends AppCompatActivity {
             Toast.makeText(this, "Shift updated", Toast.LENGTH_SHORT).show();
         }
 
-        // Remember the wage so the next shift is faster to enter
-        getSharedPreferences(PREFS, MODE_PRIVATE).edit()
+        // Remember wage and job so the next shift is faster to enter
+        getSharedPreferences(Utils.PREFS, MODE_PRIVATE).edit()
                 .putString(PREF_LAST_WAGE, etWage.getText().toString().trim())
+                .putString(PREF_LAST_JOB, shift.job)
                 .apply();
 
         finish();
     }
 
     private void confirmDelete() {
-        new AlertDialog.Builder(this)
+        new MaterialAlertDialogBuilder(this)
                 .setTitle("Delete shift?")
                 .setMessage("This can't be undone.")
                 .setPositiveButton("Delete", (d, w) -> {
@@ -203,15 +233,6 @@ public class AddShiftActivity extends AppCompatActivity {
         if (value == Math.floor(value)) {
             return String.valueOf((long) value);
         }
-        return String.format(java.util.Locale.US, "%.2f", value);
-    }
-
-    private int indexOfType(String type) {
-        for (int i = 0; i < SHIFT_TYPES.length; i++) {
-            if (SHIFT_TYPES[i].equals(type)) {
-                return i;
-            }
-        }
-        return 0;
+        return String.format(Locale.US, "%.2f", value);
     }
 }
